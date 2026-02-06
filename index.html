@@ -29,6 +29,7 @@
   --shadow-md:0 4px 6px rgba(0,0,0,0.07),0 2px 4px rgba(0,0,0,0.06);
   --shadow-lg:0 10px 15px rgba(0,0,0,0.1),0 4px 6px rgba(0,0,0,0.05);
   --radius:12px;
+  --nav-height:62px;
 }
 html{scroll-behavior:smooth}
 body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line-height:1.6;font-size:15px}
@@ -36,25 +37,40 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
 /* Navigation */
 .nav{
   position:sticky;top:0;z-index:100;
-  background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);
+  background:rgba(255,255,255,0.94);backdrop-filter:blur(12px);
   border-bottom:1px solid var(--gray-border);
-  padding:0 24px;
+  box-shadow:0 4px 16px rgba(15,23,42,0.06);
+  padding:0 20px;
 }
 .nav-inner{
   max-width:1280px;margin:0 auto;
-  display:flex;align-items:center;gap:8px;
+  display:flex;align-items:center;gap:10px;
   overflow-x:auto;white-space:nowrap;
   scrollbar-width:none;
-  padding:12px 0;
+  scroll-snap-type:x proximity;
+  padding:10px 2px;
 }
 .nav-inner::-webkit-scrollbar{display:none}
 .nav-link{
-  padding:6px 14px;border-radius:20px;
-  font-size:13px;font-weight:500;color:var(--gray);
-  text-decoration:none;transition:all 0.2s;
+  min-height:40px;padding:10px 16px;border-radius:999px;
+  font-size:13px;font-weight:600;color:var(--gray);
+  text-decoration:none;transition:all 0.2s ease;
   flex-shrink:0;
+  border:1px solid transparent;
+  touch-action:manipulation;
+  scroll-snap-align:start;
 }
-.nav-link:hover,.nav-link:focus{background:var(--primary);color:var(--white)}
+.nav-link:hover{background:#EEF2FF;color:var(--primary-dark)}
+.nav-link:focus-visible{
+  outline:none;
+  box-shadow:0 0 0 3px rgba(79,70,229,0.25);
+}
+.nav-link.active{
+  background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+  color:var(--white);
+  border-color:rgba(255,255,255,0.2);
+  box-shadow:var(--shadow);
+}
 
 /* Header */
 .header{
@@ -67,11 +83,22 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
 /* Container */
 .container{max-width:1280px;margin:0 auto;padding:32px 20px 80px}
 .section{margin-bottom:40px}
+section{scroll-margin-top:calc(var(--nav-height) + 16px)}
 .section-title{
   font-size:1.25rem;font-weight:700;color:var(--primary-dark);
-  margin-bottom:20px;display:flex;align-items:center;gap:10px;
+  margin-bottom:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
 .section-title .icon{font-size:1.4rem}
+.section-chip{
+  margin-left:auto;
+  font-size:0.75rem;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  background:#EEF2FF;
+  color:var(--primary-dark);
+  border:1px solid #C7D2FE;
+}
 
 /* Cards Grid */
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
@@ -185,7 +212,12 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
 .risk-card{
   background:var(--white);border-radius:var(--radius);padding:18px;
   box-shadow:var(--shadow);border:1px solid var(--gray-border);
+  transition:transform 0.2s,box-shadow 0.2s;
 }
+.risk-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.risk-card.high{border-left:4px solid var(--red)}
+.risk-card.mid{border-left:4px solid var(--yellow)}
+.risk-card.low{border-left:4px solid var(--green)}
 .risk-card .risk-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
 .risk-card .risk-title{font-weight:700;font-size:0.9rem;flex:1}
 .risk-badge{
@@ -219,6 +251,10 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
   cursor:pointer;transition:all 0.15s;user-select:none;
 }
 .action-item:hover{box-shadow:var(--shadow-md)}
+.action-item:focus-visible{
+  outline:none;
+  box-shadow:0 0 0 3px rgba(79,70,229,0.25);
+}
 .action-item.checked{opacity:0.55}
 .action-item.checked .action-text{text-decoration:line-through}
 .action-check{
@@ -250,7 +286,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
   .risk-grid{grid-template-columns:1fr}
   .score-table{font-size:0.8rem}
   .score-table th,.score-table td{padding:8px 10px}
-  .nav-link{font-size:12px;padding:5px 10px}
+  .nav-link{font-size:12px;min-height:36px;padding:8px 12px}
 }
 @media(max-width:480px){
   .kpi-grid{grid-template-columns:1fr 1fr;gap:8px}
@@ -263,9 +299,9 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
 <body>
 
 <!-- Navigation -->
-<nav class="nav">
+<nav class="nav" aria-label="대시보드 섹션">
   <div class="nav-inner">
-    <a href="#kpi" class="nav-link">핵심 수치</a>
+    <a href="#kpi" class="nav-link active">핵심 수치</a>
     <a href="#scores" class="nav-link">팀별 점수</a>
     <a href="#awards" class="nav-link">수상 예측</a>
     <a href="#budget" class="nav-link">예산 현황</a>
@@ -608,7 +644,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
   <section id="risks" class="section">
     <h2 class="section-title"><span class="icon">&#9888;</span> 리스크 대시보드</h2>
     <div class="risk-grid">
-      <div class="risk-card">
+      <div class="risk-card high">
         <div class="risk-header">
           <div class="risk-title">식음료 미집행으로 참가자 만족도 저하</div>
           <span class="risk-badge high">영향도 상</span>
@@ -616,7 +652,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
         <div class="risk-action">&#128073; 대응: 24시간 내 긴급 발주</div>
         <div class="risk-owner">담당: 운영팀 | 마감: 2026-02-07</div>
       </div>
-      <div class="risk-card">
+      <div class="risk-card high">
         <div class="risk-header">
           <div class="risk-title">일정 지연으로 시상식 차질</div>
           <span class="risk-badge high">영향도 상</span>
@@ -624,7 +660,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
         <div class="risk-action">&#128073; 대응: 경영진 일정 재조율, 새 일정 확정</div>
         <div class="risk-owner">담당: 김하린 | 마감: 2026-02-07</div>
       </div>
-      <div class="risk-card">
+      <div class="risk-card mid">
         <div class="risk-header">
           <div class="risk-title">비기술 부서 참여율 저조</div>
           <span class="risk-badge mid">영향도 중</span>
@@ -632,7 +668,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
         <div class="risk-action">&#128073; 대응: 차기 해커톤 사전 교육 강화</div>
         <div class="risk-owner">담당: HR팀 | 마감: 2026-05-01</div>
       </div>
-      <div class="risk-card">
+      <div class="risk-card mid">
         <div class="risk-header">
           <div class="risk-title">1,2위 근소한 차이로 심사 분쟁 가능</div>
           <span class="risk-badge mid">영향도 중</span>
@@ -640,7 +676,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
         <div class="risk-action">&#128073; 대응: 심사 기준 명확화, 최종 심사 강화</div>
         <div class="risk-owner">담당: 심사위원회 | 마감: 2026-02-08</div>
       </div>
-      <div class="risk-card">
+      <div class="risk-card mid">
         <div class="risk-header">
           <div class="risk-title">사업화 예산 미확보 시 후속 지원 불가</div>
           <span class="risk-badge mid">영향도 중</span>
@@ -648,7 +684,7 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
         <div class="risk-action">&#128073; 대응: 경영진 사전 승인 확보</div>
         <div class="risk-owner">담당: CFO | 마감: 2026-02-10</div>
       </div>
-      <div class="risk-card">
+      <div class="risk-card low">
         <div class="risk-header">
           <div class="risk-title">개인 참가자 17명 미배치</div>
           <span class="risk-badge low">영향도 하</span>
@@ -661,33 +697,33 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
 
   <!-- 7. Action Items -->
   <section id="actions" class="section">
-    <h2 class="section-title"><span class="icon">&#9989;</span> 액션 아이템</h2>
+    <h2 class="section-title"><span class="icon">&#9989;</span> 액션 아이템 <span class="section-chip" id="actionProgress">완료 0/0</span></h2>
 
     <div class="action-group">
       <div class="action-group-title"><span class="tag urgent">긴급 24h</span> 즉시 조치 필요</div>
       <ul class="action-list">
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">식음료 긴급 발주 (1,500,000원)</div>
             <div class="action-owner">담당: 운영팀</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">전체 일정 재조정 회의 소집 (2026-02-07 10:00)</div>
             <div class="action-owner">담당: 김하린</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">시상금 집행 절차 착수 (12,000,000원)</div>
             <div class="action-owner">담당: 재무팀</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">시상식 일정 재확정</div>
@@ -700,21 +736,21 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
     <div class="action-group">
       <div class="action-group-title"><span class="tag important">중요 48h</span> 중요 조치</div>
       <ul class="action-list">
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">해커톤 개발 현황 긴급 점검</div>
             <div class="action-owner">담당: 운영팀 + 기술멘토팀</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">새 마스터 일정표 작성 및 공유</div>
             <div class="action-owner">담당: 김하린</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">시상식 세부 준비 (트로피, 대본, 좌석 배치)</div>
@@ -727,28 +763,28 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line
     <div class="action-group">
       <div class="action-group-title"><span class="tag watch">관찰 (금주)</span> 관찰 항목</div>
       <ul class="action-list">
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">시상 구조 최종 승인</div>
             <div class="action-owner">담당: CEO</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">사업화 지원 예산 검토 (총 80백만원)</div>
             <div class="action-owner">담당: CFO</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">사후평가 및 회고 진행</div>
             <div class="action-owner">담당: 운영팀</div>
           </div>
         </li>
-        <li class="action-item" onclick="this.classList.toggle('checked')">
+        <li class="action-item">
           <div class="action-check">&#10003;</div>
           <div>
             <div class="action-text">결과보고서 초안 작성</div>
@@ -833,24 +869,133 @@ new Chart(ctx, {
   }
 });
 
-// Navigation active state on scroll
-const sections = document.querySelectorAll('.section');
-const navLinks = document.querySelectorAll('.nav-link');
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      navLinks.forEach(link => {
-        link.style.background = '';
-        link.style.color = '';
-        if (link.getAttribute('href') === '#' + entry.target.id) {
-          link.style.background = 'var(--primary)';
-          link.style.color = 'var(--white)';
-        }
-      });
+// Navigation interactions and active state sync
+const nav = document.querySelector('.nav');
+const sections = Array.from(document.querySelectorAll('.section'));
+const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+const navLinkBySection = new Map(navLinks.map(link => [link.getAttribute('href').slice(1), link]));
+let activeLink = null;
+
+const setNavHeightVar = () => {
+  const navHeight = Math.ceil(nav.getBoundingClientRect().height);
+  document.documentElement.style.setProperty('--nav-height', `${navHeight}px`);
+};
+setNavHeightVar();
+window.addEventListener('resize', setNavHeightVar);
+
+const setActiveLink = (nextLink) => {
+  if (!nextLink || nextLink === activeLink) return;
+  activeLink = nextLink;
+  navLinks.forEach(link => {
+    const isActive = link === nextLink;
+    link.classList.toggle('active', isActive);
+    if (isActive) {
+      link.setAttribute('aria-current', 'page');
+      link.scrollIntoView({ block: 'nearest', inline: 'center' });
+    } else {
+      link.removeAttribute('aria-current');
     }
   });
-}, { threshold: 0.3 });
-sections.forEach(s => observer.observe(s));
+};
+
+const getScrollTopForSection = (section) => {
+  const navOffset = nav.getBoundingClientRect().height + 12;
+  return section.getBoundingClientRect().top + window.scrollY - navOffset;
+};
+
+navLinks.forEach(link => {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    const targetId = link.getAttribute('href').slice(1);
+    const targetSection = document.getElementById(targetId);
+    if (!targetSection) return;
+    setActiveLink(link);
+    window.scrollTo({ top: getScrollTopForSection(targetSection), behavior: 'smooth' });
+    history.replaceState(null, '', `#${targetId}`);
+  });
+});
+
+let isScrollTicking = false;
+const syncActiveLinkToScroll = () => {
+  const line = window.scrollY + nav.getBoundingClientRect().height + 24;
+  let currentSection = sections[0];
+  sections.forEach(section => {
+    if (section.offsetTop <= line) {
+      currentSection = section;
+    }
+  });
+  const currentLink = navLinkBySection.get(currentSection.id);
+  setActiveLink(currentLink);
+  isScrollTicking = false;
+};
+
+window.addEventListener('scroll', () => {
+  if (isScrollTicking) return;
+  window.requestAnimationFrame(syncActiveLinkToScroll);
+  isScrollTicking = true;
+}, { passive: true });
+
+const startSectionId = window.location.hash ? window.location.hash.slice(1) : sections[0].id;
+const startSection = document.getElementById(startSectionId) || sections[0];
+const startLink = navLinkBySection.get(startSection.id) || navLinks[0];
+setActiveLink(startLink);
+syncActiveLinkToScroll();
+
+// Action items: keyboard support + local storage persistence
+const ACTION_STORAGE_KEY = 'hackathon_dashboard_action_items_v1';
+const actionItems = Array.from(document.querySelectorAll('.action-item'));
+const actionProgress = document.getElementById('actionProgress');
+const actionState = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(ACTION_STORAGE_KEY) || '{}');
+  } catch (error) {
+    return {};
+  }
+})();
+
+const updateActionProgress = () => {
+  const checkedCount = actionItems.filter(item => item.classList.contains('checked')).length;
+  actionProgress.textContent = `완료 ${checkedCount}/${actionItems.length}`;
+};
+
+const persistActionState = () => {
+  try {
+    localStorage.setItem(ACTION_STORAGE_KEY, JSON.stringify(actionState));
+  } catch (error) {
+    // storage 제한 환경에서는 상태 저장을 건너뛴다.
+  }
+};
+
+const setActionChecked = (item, checked) => {
+  item.classList.toggle('checked', checked);
+  item.setAttribute('aria-pressed', String(checked));
+};
+
+actionItems.forEach((item, index) => {
+  const actionId = `action-${index + 1}`;
+  item.dataset.actionId = actionId;
+  item.setAttribute('role', 'button');
+  item.setAttribute('tabindex', '0');
+
+  setActionChecked(item, Boolean(actionState[actionId]));
+
+  const toggle = () => {
+    const nextChecked = !item.classList.contains('checked');
+    actionState[actionId] = nextChecked;
+    setActionChecked(item, nextChecked);
+    persistActionState();
+    updateActionProgress();
+  };
+
+  item.addEventListener('click', toggle);
+  item.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    toggle();
+  });
+});
+
+updateActionProgress();
 </script>
 
 </body>

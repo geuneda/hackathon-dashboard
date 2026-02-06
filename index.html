@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 사내 AI 해커톤 운영 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#4F46E5;
+  --primary-light:#818CF8;
+  --primary-dark:#3730A3;
+  --purple:#7C3AED;
+  --purple-light:#A78BFA;
+  --green:#10B981;
+  --green-bg:#D1FAE5;
+  --yellow:#F59E0B;
+  --yellow-bg:#FEF3C7;
+  --red:#EF4444;
+  --red-bg:#FEE2E2;
+  --gray:#6B7280;
+  --gray-light:#F3F4F6;
+  --gray-border:#E5E7EB;
+  --bg:#F8FAFC;
+  --white:#FFFFFF;
+  --shadow:0 1px 3px rgba(0,0,0,0.1),0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md:0 4px 6px rgba(0,0,0,0.07),0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg:0 10px 15px rgba(0,0,0,0.1),0 4px 6px rgba(0,0,0,0.05);
+  --radius:12px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Pretendard',sans-serif;background:var(--bg);color:#1F2937;line-height:1.6;font-size:15px}
+
+/* Navigation */
+.nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--gray-border);
+  padding:0 24px;
+}
+.nav-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;gap:8px;
+  overflow-x:auto;white-space:nowrap;
+  scrollbar-width:none;
+  padding:12px 0;
+}
+.nav-inner::-webkit-scrollbar{display:none}
+.nav-link{
+  padding:6px 14px;border-radius:20px;
+  font-size:13px;font-weight:500;color:var(--gray);
+  text-decoration:none;transition:all 0.2s;
+  flex-shrink:0;
+}
+.nav-link:hover,.nav-link:focus{background:var(--primary);color:var(--white)}
+
+/* Header */
+.header{
+  background:linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 40%,var(--purple) 100%);
+  color:var(--white);padding:48px 24px 40px;text-align:center;
+}
+.header h1{font-size:clamp(1.5rem,4vw,2.2rem);font-weight:800;margin-bottom:8px;letter-spacing:-0.5px}
+.header p{font-size:clamp(0.85rem,2vw,1rem);opacity:0.85;font-weight:400}
+
+/* Container */
+.container{max-width:1280px;margin:0 auto;padding:32px 20px 80px}
+.section{margin-bottom:40px}
+.section-title{
+  font-size:1.25rem;font-weight:700;color:var(--primary-dark);
+  margin-bottom:20px;display:flex;align-items:center;gap:10px;
+}
+.section-title .icon{font-size:1.4rem}
+
+/* Cards Grid */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.kpi-card{
+  background:var(--white);border-radius:var(--radius);padding:24px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+  transition:transform 0.2s,box-shadow 0.2s;
+}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.kpi-card .kpi-icon{font-size:2rem;margin-bottom:8px}
+.kpi-card .kpi-label{font-size:0.82rem;color:var(--gray);font-weight:500;margin-bottom:4px}
+.kpi-card .kpi-value{font-size:1.6rem;font-weight:800;color:#111827}
+.kpi-card .kpi-sub{font-size:0.78rem;color:var(--gray);margin-top:4px}
+.kpi-card.danger .kpi-value{color:var(--red)}
+
+/* Chart Container */
+.chart-wrap{
+  background:var(--white);border-radius:var(--radius);padding:24px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+}
+.chart-container{position:relative;width:100%;max-width:700px;margin:0 auto}
+
+/* Score Table */
+.score-table{width:100%;border-collapse:separate;border-spacing:0;font-size:0.9rem}
+.score-table th{
+  background:var(--primary);color:var(--white);padding:12px 16px;
+  text-align:left;font-weight:600;
+}
+.score-table th:first-child{border-radius:8px 0 0 0}
+.score-table th:last-child{border-radius:0 8px 0 0}
+.score-table td{padding:12px 16px;border-bottom:1px solid var(--gray-border)}
+.score-table tr:hover td{background:var(--gray-light)}
+.score-table .rank-1{font-weight:700;color:var(--primary)}
+
+/* Award Cards */
+.award-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.award-card{
+  background:var(--white);border-radius:var(--radius);padding:20px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+  border-left:4px solid var(--primary);
+}
+.award-card.gold{border-left-color:#F59E0B}
+.award-card.silver{border-left-color:#9CA3AF}
+.award-card.bronze{border-left-color:#D97706}
+.award-card.special{border-left-color:var(--purple)}
+.award-card .award-title{font-size:1rem;font-weight:700;margin-bottom:4px}
+.award-card .award-team{font-size:0.9rem;color:var(--primary);font-weight:600;margin-bottom:8px}
+.award-card .award-prob{font-size:0.8rem;color:var(--gray);margin-bottom:6px}
+.progress-bar{
+  height:8px;background:var(--gray-light);border-radius:4px;overflow:hidden;
+}
+.progress-fill{height:100%;border-radius:4px;transition:width 0.6s ease}
+.progress-fill.blue{background:linear-gradient(90deg,var(--primary),var(--purple))}
+.progress-fill.green{background:var(--green)}
+.progress-fill.yellow{background:var(--yellow)}
+.progress-fill.red{background:var(--red)}
+.progress-fill.gray{background:var(--gray)}
+
+/* Budget */
+.budget-grid{display:flex;flex-direction:column;gap:14px}
+.budget-item{
+  background:var(--white);border-radius:var(--radius);padding:16px 20px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+}
+.budget-item .budget-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.budget-item .budget-name{font-weight:600;font-size:0.9rem}
+.budget-item .budget-pct{font-weight:700;font-size:0.9rem}
+.budget-item .budget-detail{font-size:0.78rem;color:var(--gray);margin-top:6px}
+.budget-total{
+  background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+  color:var(--white);border-radius:var(--radius);padding:20px;
+  box-shadow:var(--shadow-md);text-align:center;
+}
+.budget-total .total-label{font-size:0.9rem;opacity:0.85;margin-bottom:4px}
+.budget-total .total-value{font-size:2rem;font-weight:800}
+.budget-total .total-detail{font-size:0.85rem;opacity:0.75;margin-top:4px}
+
+/* Timeline */
+.timeline{position:relative;padding-left:32px}
+.timeline::before{
+  content:'';position:absolute;left:11px;top:0;bottom:0;
+  width:3px;background:var(--gray-border);border-radius:2px;
+}
+.tl-item{position:relative;margin-bottom:16px;padding-left:16px}
+.tl-dot{
+  position:absolute;left:-27px;top:6px;
+  width:14px;height:14px;border-radius:50%;border:3px solid var(--white);
+  box-shadow:0 0 0 2px var(--gray-border);
+}
+.tl-dot.done{background:var(--green);box-shadow:0 0 0 2px var(--green)}
+.tl-dot.progress{background:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
+.tl-dot.delayed{background:var(--red);box-shadow:0 0 0 2px var(--red)}
+.tl-dot.pending{background:var(--gray-border);box-shadow:0 0 0 2px var(--gray-border)}
+.tl-content{
+  background:var(--white);border-radius:var(--radius);padding:14px 18px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+}
+.tl-title{font-weight:600;font-size:0.9rem;margin-bottom:2px}
+.tl-date{font-size:0.78rem;color:var(--gray)}
+.tl-badge{
+  display:inline-block;font-size:0.7rem;font-weight:600;padding:2px 8px;
+  border-radius:10px;margin-left:6px;
+}
+.tl-badge.done{background:var(--green-bg);color:#065F46}
+.tl-badge.progress{background:var(--yellow-bg);color:#92400E}
+.tl-badge.delayed{background:var(--red-bg);color:#991B1B}
+.tl-badge.pending{background:var(--gray-light);color:var(--gray)}
+
+/* Risk Cards */
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.risk-card{
+  background:var(--white);border-radius:var(--radius);padding:18px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+}
+.risk-card .risk-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.risk-card .risk-title{font-weight:700;font-size:0.9rem;flex:1}
+.risk-badge{
+  display:inline-block;font-size:0.7rem;font-weight:700;padding:3px 10px;
+  border-radius:10px;flex-shrink:0;
+}
+.risk-badge.high{background:var(--red-bg);color:#991B1B}
+.risk-badge.mid{background:var(--yellow-bg);color:#92400E}
+.risk-badge.low{background:var(--green-bg);color:#065F46}
+.risk-card .risk-action{font-size:0.82rem;color:var(--gray);margin-top:6px}
+.risk-card .risk-owner{font-size:0.78rem;color:var(--primary);font-weight:600;margin-top:4px}
+
+/* Action Items */
+.action-group{margin-bottom:20px}
+.action-group-title{
+  font-size:0.9rem;font-weight:700;margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.action-group-title .tag{
+  font-size:0.72rem;font-weight:700;padding:3px 10px;
+  border-radius:10px;
+}
+.tag.urgent{background:var(--red-bg);color:#991B1B}
+.tag.important{background:var(--yellow-bg);color:#92400E}
+.tag.watch{background:var(--green-bg);color:#065F46}
+.action-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.action-item{
+  display:flex;align-items:flex-start;gap:10px;
+  background:var(--white);border-radius:10px;padding:12px 16px;
+  box-shadow:var(--shadow);border:1px solid var(--gray-border);
+  cursor:pointer;transition:all 0.15s;user-select:none;
+}
+.action-item:hover{box-shadow:var(--shadow-md)}
+.action-item.checked{opacity:0.55}
+.action-item.checked .action-text{text-decoration:line-through}
+.action-check{
+  width:20px;height:20px;min-width:20px;border:2px solid var(--gray-border);
+  border-radius:6px;display:flex;align-items:center;justify-content:center;
+  margin-top:1px;transition:all 0.15s;font-size:12px;color:transparent;
+}
+.action-item.checked .action-check{
+  background:var(--primary);border-color:var(--primary);color:var(--white);
+}
+.action-text{font-size:0.85rem;line-height:1.5}
+.action-owner{font-size:0.75rem;color:var(--primary);font-weight:600}
+
+/* Footer */
+.footer{
+  text-align:center;padding:32px 20px;
+  border-top:1px solid var(--gray-border);
+  color:var(--gray);font-size:0.82rem;
+}
+
+/* Responsive */
+@media(max-width:768px){
+  .header{padding:32px 16px 28px}
+  .container{padding:20px 12px 60px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .kpi-card{padding:16px}
+  .kpi-card .kpi-value{font-size:1.3rem}
+  .award-grid{grid-template-columns:1fr}
+  .risk-grid{grid-template-columns:1fr}
+  .score-table{font-size:0.8rem}
+  .score-table th,.score-table td{padding:8px 10px}
+  .nav-link{font-size:12px;padding:5px 10px}
+}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi-card{padding:14px}
+  .kpi-card .kpi-icon{font-size:1.5rem}
+  .kpi-card .kpi-value{font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#kpi" class="nav-link">핵심 수치</a>
+    <a href="#scores" class="nav-link">팀별 점수</a>
+    <a href="#awards" class="nav-link">수상 예측</a>
+    <a href="#budget" class="nav-link">예산 현황</a>
+    <a href="#timeline" class="nav-link">일정</a>
+    <a href="#risks" class="nav-link">리스크</a>
+    <a href="#actions" class="nav-link">액션 아이템</a>
+  </div>
+</nav>
+
+<!-- Header -->
+<header class="header">
+  <h1>2026 사내 AI 해커톤 운영 대시보드</h1>
+  <p>HR Innovation팀 | 2026-02-06</p>
+</header>
+
+<div class="container">
+
+  <!-- 1. KPI Cards -->
+  <section id="kpi" class="section">
+    <h2 class="section-title"><span class="icon">&#128202;</span> 핵심 수치</h2>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">&#128101;</div>
+        <div class="kpi-label">참가자 / 팀</div>
+        <div class="kpi-value">33명 / 4팀</div>
+        <div class="kpi-sub">완주율 100% | 개인 참가 17명 대기</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">&#127942;</div>
+        <div class="kpi-label">우승 예상</div>
+        <div class="kpi-value">AI히어로즈 52.3점</div>
+        <div class="kpi-sub">2위 서치마스터와 0.6점 차이</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">&#128176;</div>
+        <div class="kpi-label">예산 집행률</div>
+        <div class="kpi-value">34.2%</div>
+        <div class="kpi-sub">8.9백만 / 26백만원 집행</div>
+      </div>
+      <div class="kpi-card danger">
+        <div class="kpi-icon">&#9200;</div>
+        <div class="kpi-label">일정 지연</div>
+        <div class="kpi-value">12일 지연</div>
+        <div class="kpi-sub">시상식 3일 경과 | 긴급 조치 필요</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Team Scores Chart -->
+  <section id="scores" class="section">
+    <h2 class="section-title"><span class="icon">&#128200;</span> 팀별 점수 비교</h2>
+    <div class="chart-wrap">
+      <div class="chart-container">
+        <canvas id="scoreChart"></canvas>
+      </div>
+      <div style="overflow-x:auto;margin-top:24px">
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>팀명</th>
+              <th>1차 점수</th>
+              <th>2차 점수</th>
+              <th>누적 가중 점수</th>
+              <th>추이</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="rank-1">
+              <td>1위</td>
+              <td>AI히어로즈</td>
+              <td>86.0</td>
+              <td>88.3</td>
+              <td><strong>52.3점</strong></td>
+              <td>&#8593; 상승</td>
+            </tr>
+            <tr>
+              <td>2위</td>
+              <td>서치마스터</td>
+              <td>85.7</td>
+              <td>86.5</td>
+              <td><strong>51.7점</strong></td>
+              <td>&#8594; 안정</td>
+            </tr>
+            <tr>
+              <td>3위</td>
+              <td>데이터크루</td>
+              <td>81.0</td>
+              <td>82.3</td>
+              <td><strong>49.0점</strong></td>
+              <td>&#8593; 상승</td>
+            </tr>
+            <tr>
+              <td>4위</td>
+              <td>오토메이션</td>
+              <td>81.3</td>
+              <td>80.5</td>
+              <td><strong>48.6점</strong></td>
+              <td>&#8595; 하락</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Award Predictions -->
+  <section id="awards" class="section">
+    <h2 class="section-title"><span class="icon">&#127941;</span> 수상 예측</h2>
+    <div class="award-grid">
+      <div class="award-card gold">
+        <div class="award-title">&#127942; 대상 (500만원)</div>
+        <div class="award-team">AI히어로즈</div>
+        <div class="award-prob">수상 확률 70%</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:70%"></div></div>
+        <p style="font-size:0.8rem;color:var(--gray);margin-top:8px">1차, 2차 모두 1위 | 연 2억원 절감 효과 | 프로토타입 완성도 최고</p>
+      </div>
+      <div class="award-card silver">
+        <div class="award-title">&#129352; 최우수상 (300만원)</div>
+        <div class="award-team">서치마스터</div>
+        <div class="award-prob">수상 확률 85%</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:85%"></div></div>
+        <p style="font-size:0.8rem;color:var(--gray);margin-top:8px">기술 혁신성 최고 | RAG 시맨틱 검색 | 역전 가능성 30%</p>
+      </div>
+      <div class="award-card bronze">
+        <div class="award-title">&#129353; 우수상 (200만원)</div>
+        <div class="award-team">데이터크루</div>
+        <div class="award-prob">수상 확률 65%</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:65%"></div></div>
+        <p style="font-size:0.8rem;color:var(--gray);margin-top:8px">UI/UX 최고 | 발표력 우수 | 경영진 니즈 부합</p>
+      </div>
+      <div class="award-card special">
+        <div class="award-title">&#128161; 혁신상 (100만원)</div>
+        <div class="award-team">서치마스터</div>
+        <div class="award-prob">수상 확률 95%</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:95%"></div></div>
+        <p style="font-size:0.8rem;color:var(--gray);margin-top:8px">RAG 기반 시맨틱 검색 | 기술 혁신 점수 23.5점 최고</p>
+      </div>
+      <div class="award-card special">
+        <div class="award-title">&#129309; 협업상 (100만원)</div>
+        <div class="award-team">데이터크루</div>
+        <div class="award-prob">수상 확률 90%</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:90%"></div></div>
+        <p style="font-size:0.8rem;color:var(--gray);margin-top:8px">팀워크 점수 18.5점 최고 | 다양한 직군 협업</p>
+      </div>
+      <div class="award-card special">
+        <div class="award-title">&#128736; 실용성상 (100만원)</div>
+        <div class="award-team">오토메이션</div>
+        <div class="award-prob">사업화 가능성 4.8/5</div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:96%"></div></div>
+        <p style="font-size:0.8rem;color:var(--gray);margin-top:8px">즉시 적용 가능 | 전사 생산성 15% 향상 | 주 5시간/인 절약</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Budget -->
+  <section id="budget" class="section">
+    <h2 class="section-title"><span class="icon">&#128181;</span> 예산 집행 현황</h2>
+    <div class="budget-total">
+      <div class="total-label">총 예산 집행률</div>
+      <div class="total-value">34.2%</div>
+      <div class="total-detail">집행 8,900,000원 / 총 26,000,000원 | 잔여 17,100,000원</div>
+    </div>
+    <div class="budget-grid" style="margin-top:16px">
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-name">시상금</span>
+          <span class="budget-pct" style="color:var(--gray)">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill gray" style="width:0%"></div></div>
+        <div class="budget-detail">계획 12,000,000원 | 집행 0원 | 시상식 후 일괄 지급 예정</div>
+      </div>
+      <div class="budget-item" style="border-left:3px solid var(--red)">
+        <div class="budget-header">
+          <span class="budget-name">&#9888; 식음료</span>
+          <span class="budget-pct" style="color:var(--red)">0% [긴급]</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill red" style="width:0%"></div></div>
+        <div class="budget-detail">계획 1,500,000원 | 집행 0원 | 24시간 내 긴급 발주 필요</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-name">홍보물/굿즈</span>
+          <span class="budget-pct" style="color:var(--green)">100%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill green" style="width:100%"></div></div>
+        <div class="budget-detail">계획 2,000,000원 | 집행 2,000,000원 | 완료</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-name">장소/장비 대여</span>
+          <span class="budget-pct" style="color:var(--green)">90%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill green" style="width:90%"></div></div>
+        <div class="budget-detail">계획 5,000,000원 | 집행 4,500,000원 | 잔여 500,000원</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-name">멘토링 수당</span>
+          <span class="budget-pct" style="color:var(--yellow)">50%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill yellow" style="width:50%"></div></div>
+        <div class="budget-detail">계획 3,000,000원 | 집행 1,500,000원 | 최종 세션 후 지급 예정</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-name">운영비</span>
+          <span class="budget-pct" style="color:var(--primary)">69%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill blue" style="width:69%"></div></div>
+        <div class="budget-detail">계획 1,300,000원 | 집행 900,000원 | 잔여 400,000원</div>
+      </div>
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-name">예비비</span>
+          <span class="budget-pct" style="color:var(--gray)">0% (확보)</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill gray" style="width:0%"></div></div>
+        <div class="budget-detail">계획 1,200,000원 | 확보 완료 | 돌발 상황 대응용</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Timeline -->
+  <section id="timeline" class="section">
+    <h2 class="section-title"><span class="icon">&#128197;</span> 일정 타임라인</h2>
+    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <span style="display:flex;align-items:center;gap:4px;font-size:0.78rem"><span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span> 완료</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:0.78rem"><span style="width:10px;height:10px;border-radius:50%;background:var(--yellow);display:inline-block"></span> 진행중</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:0.78rem"><span style="width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block"></span> 지연</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:0.78rem"><span style="width:10px;height:10px;border-radius:50%;background:var(--gray-border);display:inline-block"></span> 예정</span>
+    </div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot done"></div>
+        <div class="tl-content">
+          <div class="tl-title">기획 완료 <span class="tl-badge done">완료</span></div>
+          <div class="tl-date">2025-12-15</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot done"></div>
+        <div class="tl-content">
+          <div class="tl-title">참가자 모집 <span class="tl-badge done">완료</span></div>
+          <div class="tl-date">2026-01-05</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot done"></div>
+        <div class="tl-content">
+          <div class="tl-title">팀 구성 <span class="tl-badge done">완료</span></div>
+          <div class="tl-date">2026-01-10</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot done"></div>
+        <div class="tl-content">
+          <div class="tl-title">오리엔테이션 <span class="tl-badge done">완료</span></div>
+          <div class="tl-date">2026-01-13</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot done"></div>
+        <div class="tl-content">
+          <div class="tl-title">멘토링 세션 <span class="tl-badge done">완료</span></div>
+          <div class="tl-date">2026-01-18</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot done"></div>
+        <div class="tl-content">
+          <div class="tl-title">중간 점검 <span class="tl-badge done">완료</span></div>
+          <div class="tl-date">2026-01-22</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot delayed"></div>
+        <div class="tl-content">
+          <div class="tl-title">해커톤 개발 완료 <span class="tl-badge delayed">12일 지연</span></div>
+          <div class="tl-date">예정 2026-01-26 | 진행중</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot delayed"></div>
+        <div class="tl-content">
+          <div class="tl-title">최종 제출 <span class="tl-badge delayed">10일 지연</span></div>
+          <div class="tl-date">예정 2026-01-28 | 미완료</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot delayed"></div>
+        <div class="tl-content">
+          <div class="tl-title">1차 심사 <span class="tl-badge delayed">8일 지연</span></div>
+          <div class="tl-date">예정 2026-01-30 | 진행중</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot delayed"></div>
+        <div class="tl-content">
+          <div class="tl-title">2차 심사 <span class="tl-badge delayed">6일 지연</span></div>
+          <div class="tl-date">예정 2026-02-01 | 진행중</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot delayed"></div>
+        <div class="tl-content">
+          <div class="tl-title">시상식 <span class="tl-badge delayed">3일 지연</span></div>
+          <div class="tl-date">예정 2026-02-03 | 미확정</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot delayed"></div>
+        <div class="tl-content">
+          <div class="tl-title">피드백 수집 <span class="tl-badge delayed">1일 지연</span></div>
+          <div class="tl-date">예정 2026-02-05 | 미시작</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot progress"></div>
+        <div class="tl-content">
+          <div class="tl-title">최종 보고서 <span class="tl-badge progress">D-4</span></div>
+          <div class="tl-date">예정 2026-02-10 | 진행중</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot pending"></div>
+        <div class="tl-content">
+          <div class="tl-title">사업화 지원 <span class="tl-badge pending">D-9</span></div>
+          <div class="tl-date">예정 2026-02-15 | 대기</div>
+        </div>
+      </div>
+    </div>
+    <div style="background:var(--red-bg);border-radius:var(--radius);padding:16px;margin-top:16px;font-size:0.85rem">
+      <strong style="color:#991B1B">&#9888; 일정 경고</strong>
+      <p style="color:#991B1B;margin-top:4px">전체 14단계 중 6개 완료 (42.9%) | 시간 경과율 86.1% | 진행률과 시간의 괴리 발생</p>
+    </div>
+  </section>
+
+  <!-- 6. Risk Dashboard -->
+  <section id="risks" class="section">
+    <h2 class="section-title"><span class="icon">&#9888;</span> 리스크 대시보드</h2>
+    <div class="risk-grid">
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">식음료 미집행으로 참가자 만족도 저하</div>
+          <span class="risk-badge high">영향도 상</span>
+        </div>
+        <div class="risk-action">&#128073; 대응: 24시간 내 긴급 발주</div>
+        <div class="risk-owner">담당: 운영팀 | 마감: 2026-02-07</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">일정 지연으로 시상식 차질</div>
+          <span class="risk-badge high">영향도 상</span>
+        </div>
+        <div class="risk-action">&#128073; 대응: 경영진 일정 재조율, 새 일정 확정</div>
+        <div class="risk-owner">담당: 김하린 | 마감: 2026-02-07</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">비기술 부서 참여율 저조</div>
+          <span class="risk-badge mid">영향도 중</span>
+        </div>
+        <div class="risk-action">&#128073; 대응: 차기 해커톤 사전 교육 강화</div>
+        <div class="risk-owner">담당: HR팀 | 마감: 2026-05-01</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">1,2위 근소한 차이로 심사 분쟁 가능</div>
+          <span class="risk-badge mid">영향도 중</span>
+        </div>
+        <div class="risk-action">&#128073; 대응: 심사 기준 명확화, 최종 심사 강화</div>
+        <div class="risk-owner">담당: 심사위원회 | 마감: 2026-02-08</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">사업화 예산 미확보 시 후속 지원 불가</div>
+          <span class="risk-badge mid">영향도 중</span>
+        </div>
+        <div class="risk-action">&#128073; 대응: 경영진 사전 승인 확보</div>
+        <div class="risk-owner">담당: CFO | 마감: 2026-02-10</div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">개인 참가자 17명 미배치</div>
+          <span class="risk-badge low">영향도 하</span>
+        </div>
+        <div class="risk-action">&#128073; 대응: 차기 해커톤 팀 매칭 프로세스 개선</div>
+        <div class="risk-owner">담당: HR팀 | 마감: 2026-05-01</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Action Items -->
+  <section id="actions" class="section">
+    <h2 class="section-title"><span class="icon">&#9989;</span> 액션 아이템</h2>
+
+    <div class="action-group">
+      <div class="action-group-title"><span class="tag urgent">긴급 24h</span> 즉시 조치 필요</div>
+      <ul class="action-list">
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">식음료 긴급 발주 (1,500,000원)</div>
+            <div class="action-owner">담당: 운영팀</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">전체 일정 재조정 회의 소집 (2026-02-07 10:00)</div>
+            <div class="action-owner">담당: 김하린</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">시상금 집행 절차 착수 (12,000,000원)</div>
+            <div class="action-owner">담당: 재무팀</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">시상식 일정 재확정</div>
+            <div class="action-owner">담당: 경영지원팀</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="action-group">
+      <div class="action-group-title"><span class="tag important">중요 48h</span> 중요 조치</div>
+      <ul class="action-list">
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">해커톤 개발 현황 긴급 점검</div>
+            <div class="action-owner">담당: 운영팀 + 기술멘토팀</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">새 마스터 일정표 작성 및 공유</div>
+            <div class="action-owner">담당: 김하린</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">시상식 세부 준비 (트로피, 대본, 좌석 배치)</div>
+            <div class="action-owner">담당: 운영팀</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="action-group">
+      <div class="action-group-title"><span class="tag watch">관찰 (금주)</span> 관찰 항목</div>
+      <ul class="action-list">
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">시상 구조 최종 승인</div>
+            <div class="action-owner">담당: CEO</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">사업화 지원 예산 검토 (총 80백만원)</div>
+            <div class="action-owner">담당: CFO</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">사후평가 및 회고 진행</div>
+            <div class="action-owner">담당: 운영팀</div>
+          </div>
+        </li>
+        <li class="action-item" onclick="this.classList.toggle('checked')">
+          <div class="action-check">&#10003;</div>
+          <div>
+            <div class="action-text">결과보고서 초안 작성</div>
+            <div class="action-owner">담당: 김하린</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <p><strong>HR Innovation팀</strong> | 해커톤 운영 총괄: 김하린</p>
+  <p>마지막 업데이트: 2026-02-06 | 다음 업데이트: 2026-02-10 (시상식 후)</p>
+  <p style="margin-top:8px;opacity:0.7">경영진 보고 예정: 2026-02-09</p>
+</footer>
+
+<script>
+// Team Score Comparison Chart
+const ctx = document.getElementById('scoreChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['AI히어로즈', '서치마스터', '데이터크루', '오토메이션'],
+    datasets: [
+      {
+        label: '1차 심사',
+        data: [86.0, 85.7, 81.0, 81.3],
+        backgroundColor: 'rgba(79, 70, 229, 0.7)',
+        borderColor: 'rgba(79, 70, 229, 1)',
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+      {
+        label: '2차 심사',
+        data: [88.3, 86.5, 82.3, 80.5],
+        backgroundColor: 'rgba(124, 58, 237, 0.7)',
+        borderColor: 'rgba(124, 58, 237, 1)',
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+      {
+        label: '누적 가중 점수',
+        data: [52.3, 51.7, 49.0, 48.6],
+        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+        borderColor: 'rgba(16, 185, 129, 1)',
+        borderWidth: 1,
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          font: { family: 'Pretendard', size: 12 },
+          padding: 16
+        }
+      },
+      tooltip: {
+        titleFont: { family: 'Pretendard' },
+        bodyFont: { family: 'Pretendard' }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: false,
+        min: 40,
+        ticks: { font: { family: 'Pretendard', size: 11 } },
+        grid: { color: 'rgba(0,0,0,0.05)' }
+      },
+      x: {
+        ticks: { font: { family: 'Pretendard', size: 12 } },
+        grid: { display: false }
+      }
+    }
+  }
+});
+
+// Navigation active state on scroll
+const sections = document.querySelectorAll('.section');
+const navLinks = document.querySelectorAll('.nav-link');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(link => {
+        link.style.background = '';
+        link.style.color = '';
+        if (link.getAttribute('href') === '#' + entry.target.id) {
+          link.style.background = 'var(--primary)';
+          link.style.color = 'var(--white)';
+        }
+      });
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
